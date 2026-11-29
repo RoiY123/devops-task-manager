@@ -118,6 +118,7 @@ Completed:
 - Users change their own password; password changes, operator resets and `end-sessions` end existing logins immediately
 - Temporary passwords: a password chosen by someone else must be replaced at first login and expires after 7 days; the operator can still set permanent ones
 - The leader and admins add users and reset passwords through the API
+- Task reassignment between users (all of a user's tasks, or chosen ones) and user removal through the API, with the user's tasks reassigned or deleted
 
 Current milestone:
 - Business roles and user management through the API
@@ -329,7 +330,7 @@ Serve multiple independent businesses from one application and database. Every u
 
 Businesses and their first administrators are created by the operator with a command run over SSM; there is no public registration. Users who existed before tenancy were kept in a `legacy` business.
 
-The operator manages users in every business (add, reset password, end logins, change role, remove) and businesses themselves (rename the display name, delete when empty) through the CLI over SSM, so these powers stay behind AWS access. Within their own business, the leader and admins can also manage roles and task access through the API (see Business Management API). An interactive menu in the same CLI offers the same actions; it adds no access path. Commands that take a password or confirm a deletion refuse to run without an interactive terminal. A business that has users has exactly one leader (see Business Leader).
+The operator manages users in every business (add, reset password, end logins, change role, move all of a user's tasks, remove) and businesses themselves (rename the display name, delete when empty) through the CLI over SSM, so these powers stay behind AWS access. For tasks, the operator works only on all of a user's tasks at once and sees only counts, never titles: individual tasks are the business's own content. Within their own business, the leader and admins can also manage users, roles, task access and task ownership through the API (see Business Management API). An interactive menu in the same CLI offers the same actions; it adds no access path. Commands that take a password or confirm a deletion refuse to run without an interactive terminal. A business that has users has exactly one leader (see Business Leader).
 
 Status:
 Accepted
@@ -376,7 +377,9 @@ No one changes their own role or access, or the leader's; the leader's transfer 
 
 The leader and admins add users (`POST /business/users`) and reset passwords (`POST /business/users/{id}/password-reset`), both with temporary passwords. The leader resets admins' and members' passwords. Admins reset only members' passwords, and only if they edit all tasks: whoever resets a password can log in as that user, so a reset must not give the resetter more access than they already have. No one resets their own password or the leader's through the API; the operator can.
 
-Known limitation: a change sent by an admin at the moment the leader demotes them may still pass its check. Adding users and resetting passwords are not affected: they lock and re-read the business and both users before checking.
+The leader and admins also move tasks to another user in their business (`POST /business/users/{id}/reassign-tasks` for all of a user's tasks, `POST /business/tasks/reassign` for chosen ones) and remove users (`DELETE /business/users/{id}`). Moving a task requires being allowed to change it: changing includes deleting, so whoever may change a task may also hand it to anyone in the business, other admins and the leader included. Members move no tasks. A move of chosen tasks is all or nothing. Grants stay with their users, so the answer reports how many people lose access. The leader removes admins and members, and admins remove members; a user with tasks is removed only together with a decision about them, reassign or delete, which needs the same right to change those tasks. No one removes themselves or the leader through the API.
+
+Known limitation: a change sent by an admin at the moment the leader demotes them may still pass its check. Adding users, resetting passwords, moving tasks and removing users are not affected: they lock and re-read the business and the users involved before checking.
 
 Status:
 Accepted
@@ -388,6 +391,8 @@ Accepted
 Decision:
 
 Every successful change to roles, task access, grants, leadership, users and businesses is recorded in `audit_events`, in the same transaction as the change, so a change is never saved without its record. The actor is the logged-in user for API changes and `operator` for the CLI; who ran an operator command is in AWS's SSM session records. Only real changes are recorded, never refusals or changes that change nothing, and never passwords.
+
+Task moves record task ids and counts, never titles. A removal that reassigns tasks records two events, the move (`tasks_reassigned`, marked `during_removal`) and the removal (`user_removed`), so each affected user's history stays complete; the marker shows they belong to one action.
 
 Events copy the business slug and users' emails and have no foreign keys, so the history outlives removed users and deleted businesses. The application's database role may insert and read events but not update or delete them, so even a compromised application cannot rewrite history; only the schema owner can. Changes made while an older application version runs, during a deploy overlap or after a rollback, are not recorded, and downgrading the migration drops the history.
 
