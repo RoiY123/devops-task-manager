@@ -737,7 +737,10 @@ def remove_user(
     # Locked: a task created for the user meanwhile waits, then fails instead of slipping in.
     db.refresh(user, with_for_update=True)
     moved = (
-        move_tasks(db, tasks=list(user.tasks), receiver=receiver, actor=actor)
+        move_tasks(
+            db, tasks=list(user.tasks), receiver=receiver, actor=actor,
+            during_removal=user.email,
+        )
         if receiver is not None
         else Reassignment(tasks_moved=0, people_losing_access=0)
     )
@@ -806,7 +809,12 @@ def people_losing_access(db: Session, owner_ids: set[int], receiver: User) -> in
 
 
 def move_tasks(
-    db: Session, *, tasks: Sequence[Task], receiver: User, actor: User | None = None
+    db: Session,
+    *,
+    tasks: Sequence[Task],
+    receiver: User,
+    actor: User | None = None,
+    during_removal: str | None = None,
 ) -> Reassignment:
     """Give the tasks to the receiver and record it; the caller commits."""
     moving = [task for task in tasks if task.owner_id != receiver.id]
@@ -826,6 +834,8 @@ def move_tasks(
         target=receiver,
         task_ids=sorted(task.id for task in moving),
         from_owners=dict(previous),
+        # Links the move to the user_removed event of the same action.
+        **({"during_removal": during_removal} if during_removal else {}),
     )
     return Reassignment(tasks_moved=len(moving), people_losing_access=losing)
 

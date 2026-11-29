@@ -273,7 +273,7 @@ Expected: `Moved N tasks from CURRENT_OWNER_EMAIL to RECEIVING_EMAIL.`
 
 Grants stay with their users: people granted access to the previous owner's tasks stop seeing or changing the moved ones, and the output says how many. The moved tasks are not marked among the receiver's own, so moving them back is done by the business's leader or an admin, who can move specific tasks; the audit log lists their ids.
 
-**Remove a user.** Permanently deletes the user; their existing logins stop working immediately. If they have tasks, you decide what happens to them: move them to another user in the same business, or delete them. Application instance; one command. With `--reassign-to`, the tasks move to that user; without it, the command asks (type the receiving email, or `delete`). It then shows what will happen and asks you to type the user's email again:
+**Remove a user.** Permanently deletes the user; their existing logins stop working immediately. If they have tasks, you decide what happens to them: move them to another user in the same business, or delete them. Application instance; one command. With `--reassign-to`, the tasks move to that user; without it, the command asks (type the receiving email, or `delete`). It then shows what will happen and asks you to type the removed user's email again:
 
 ```bash
 ./scripts/operator.sh remove-user \

@@ -509,6 +509,32 @@ def test_remove_user_refuses_a_bad_receiver(
     assert owner_ids(db_session) == {avi_with_tasks["avi"]}
 
 
+def test_remove_user_confirmation_names_the_user_being_removed(
+    monkeypatch: pytest.MonkeyPatch,
+    db_session: Session,
+    avi_with_tasks: dict[str, int],
+) -> None:
+    prompts = []
+    answers = iter(["noa@example.com", "avi@example.com"])
+
+    def answer(prompt: str) -> str:
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr(sys, "stdin", FakeStdin(True))
+    monkeypatch.setattr("builtins.input", answer)
+    db_session.commit()
+
+    exit_code = main(
+        user_args("remove-user", "avi@example.com"), session_factory=lambda: db_session
+    )
+
+    assert exit_code == 0
+    # First which user receives the tasks, then a confirmation that names who is removed.
+    assert "who should receive them" in prompts[0]
+    assert prompts[1] == "To remove avi@example.com, type their email again: "
+
+
 def test_remove_user_with_wrong_confirmation_deletes_nothing(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],

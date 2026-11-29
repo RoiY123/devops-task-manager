@@ -221,6 +221,7 @@ def test_removal_can_keep_the_tasks_by_reassigning_them(db_session: Session, tea
             {
                 "task_ids": sorted(task.id for task in tasks),
                 "from_owners": {"avi@example.com": 2},
+                "during_removal": "avi@example.com",
             },
         ),
         ("user_removed", {"tasks_deleted": 0, "tasks_reassigned_to": "noa@example.com"}),

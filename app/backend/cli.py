@@ -355,7 +355,7 @@ def remove_user_command(db: Session, args: argparse.Namespace) -> str:
         print(f"This permanently deletes {email}; their {tasks} move to {reassign_to}.")
     else:
         print(f"This permanently deletes {email} and their {tasks}.")
-    if ensure_readable(input("Type the email again to confirm: ")).strip() != email:
+    if ensure_readable(input(f"To remove {email}, type their email again: ")).strip() != email:
         raise OperatorError("Confirmation did not match; nothing was deleted")
 
     result = remove_user(db, business_slug=args.business, email=email, reassign_to=reassign_to)
