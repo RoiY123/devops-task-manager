@@ -1,22 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.backend.database import get_db
-from app.backend.models import Business, Task as TaskModel, User
-from app.backend.schemas import Task, TaskCreate, TaskUpdate, UserLogin, Token
-from app.backend.security import (
-    create_access_token,
-    get_current_user,
-    temporary_password_expired,
-    verify_login_password,
-)
+from app.backend.models import Task as TaskModel, User
+from app.backend.schemas import Task, TaskCreate, TaskUpdate
+from app.backend.security import get_current_user
 from app.backend.visibility import ensure_can_change, get_visible_task, visible_tasks
 
 
 router = APIRouter()
 
 
+# Lists the tasks the caller may see, optionally only done or only open ones.
 @router.get("/tasks", response_model=list[Task])
 def get_tasks(
     completed: bool | None = None,
@@ -35,6 +31,7 @@ def get_tasks(
     return db.scalars(statement).all()
 
 
+# One task the caller may see; any other is reported as not found.
 @router.get("/tasks/{task_id}", response_model=Task)
 def get_task(
     task_id: int,
@@ -44,6 +41,7 @@ def get_task(
     return get_visible_task(db, current_user, task_id)
 
 
+# Creates a task owned by the caller, in the caller's business.
 @router.post("/tasks", response_model=Task, status_code=201)
 def create_task(
     task: TaskCreate,
@@ -64,6 +62,7 @@ def create_task(
     return new_task
 
 
+# Changes a task's title or done state; needs the right to change it.
 @router.patch("/tasks/{task_id}", response_model=Task)
 def update_task(
     task_id: int,
@@ -86,6 +85,7 @@ def update_task(
     return task
 
 
+# Deletes a task; needs the right to change it.
 @router.delete("/tasks/{task_id}", status_code=204)
 def delete_task(
     task_id: int,
@@ -97,56 +97,3 @@ def delete_task(
 
     db.delete(task)
     db.commit()
-
-
-# Accounts are created by the operator (app/backend/cli.py);
-# there is deliberately no public registration endpoint.
-@router.post(
-    "/businesses/{slug}/login",
-    response_model=Token,
-    status_code=status.HTTP_200_OK
-)
-def login_user(
-    slug: str,
-    user_data: UserLogin,
-    db: Session = Depends(get_db),
-):
-    # Only users of the named business match, ignoring capitals;
-    # an unknown business simply matches nobody.
-    users = db.scalars(
-        select(User)
-        .join(User.business)
-        .where(
-            Business.slug == slug,
-            func.lower(User.email) == user_data.email.strip().lower(),
-        )
-    ).all()
-
-    # Two matches can only be accounts differing in capitals;
-    # refuse rather than guess which one is meant.
-    user = users[0] if len(users) == 1 else None
-
-    if not verify_login_password(
-        user_data.password,
-        user.hashed_password if user else None,
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    # Only after the password check, so only someone who knows it learns this.
-    if temporary_password_expired(user):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your temporary password has expired; ask for a new one",
-        )
-
-    access_token = create_access_token(user_id=user.id)
-
-    return Token(
-        access_token=access_token,
-        token_type="bearer",
-        must_change_password=user.must_change_password,
-    )
