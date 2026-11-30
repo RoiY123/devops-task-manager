@@ -105,6 +105,7 @@ def lock_for_change(db: Session, actor: User, *users: User) -> None:
         db.refresh(user, with_for_update=True)
 
 
+# The caller's own role and access, and whether they must change their password.
 @router.get("/me", response_model=Me)
 def get_me(
     db: Session = Depends(get_db),
@@ -119,6 +120,7 @@ def get_me(
     )
 
 
+# The caller changes their own password with the current one; ends their other logins.
 @router.put("/me/password", response_model=Token)
 def change_my_password(
     change: PasswordChange,
@@ -140,6 +142,7 @@ def change_my_password(
     )
 
 
+# The leader or an admin adds a user, who gets a temporary password.
 @router.post("/business/users", response_model=AddedUser, status_code=status.HTTP_201_CREATED)
 def add_business_user(
     new: NewUser,
@@ -163,6 +166,7 @@ def add_business_user(
     return AddedUser(user=summary_of(db, user), temporary_password=password)
 
 
+# Gives a user a new temporary password; the leader, or an admin who edits all.
 @router.post("/business/users/{user_id}/password-reset", response_model=TemporaryPassword)
 def reset_business_user_password(
     user_id: int,
@@ -186,6 +190,7 @@ def reset_business_user_password(
     return TemporaryPassword(temporary_password=password)
 
 
+# Removes a user from the business, reassigning or deleting their tasks.
 @router.delete("/business/users/{user_id}", response_model=Removed)
 def remove_business_user(
     user_id: int,
@@ -219,6 +224,7 @@ def remove_business_user(
     return Removed(**asdict(result))
 
 
+# Moves every task of one user to another user in the business.
 @router.post("/business/users/{user_id}/reassign-tasks", response_model=Reassigned)
 def reassign_user_tasks(
     user_id: int,
@@ -240,6 +246,7 @@ def reassign_user_tasks(
     return Reassigned(**asdict(result))
 
 
+# Moves chosen tasks (1 to 500) to another user in the business, all or nothing.
 @router.post("/business/tasks/reassign", response_model=Reassigned)
 def reassign_chosen_tasks(
     change: TaskReassignment,
@@ -272,6 +279,7 @@ def reassign_chosen_tasks(
     return Reassigned(**asdict(result))
 
 
+# The management page's list of users, with their roles and access levels.
 @router.get("/business/users", response_model=list[UserSummary])
 def get_business_users(
     db: Session = Depends(get_db),
@@ -281,6 +289,7 @@ def get_business_users(
     return [summary(row) for row in users_of(db, current_user)]
 
 
+# The management page's list of who may see or change whose tasks.
 @router.get("/business/grants", response_model=list[GrantSummary])
 def get_business_grants(
     db: Session = Depends(get_db),
@@ -293,6 +302,7 @@ def get_business_grants(
     ]
 
 
+# Promotes or demotes a user; admins may only promote members.
 @router.put("/business/users/{user_id}/role", response_model=UserSummary)
 def change_role(
     user_id: int,
@@ -312,6 +322,7 @@ def change_role(
     return summary_of(db, target)
 
 
+# Sets whether a user sees all tasks or only their own (plus grants).
 @router.put("/business/users/{user_id}/task-visibility", response_model=UserSummary)
 def change_task_visibility(
     user_id: int,
@@ -331,6 +342,7 @@ def change_task_visibility(
     return summary_of(db, target)
 
 
+# Sets whether a user may change all tasks or only their own (plus grants).
 @router.put("/business/users/{user_id}/task-editing", response_model=UserSummary)
 def change_task_editing(
     user_id: int,
@@ -364,6 +376,7 @@ def grant_arguments(actor: User, viewer: User, owner: User) -> dict:
     }
 
 
+# Lets a user see every task of one owner.
 @router.post("/business/users/{user_id}/view-grants/{owner_id}", response_model=UserSummary)
 def add_view_grant(
     user_id: int,
@@ -377,6 +390,7 @@ def add_view_grant(
     return summary_of(db, viewer)
 
 
+# Lets a user see and change every task of one owner.
 @router.post("/business/users/{user_id}/edit-grants/{owner_id}", response_model=UserSummary)
 def add_edit_grant(
     user_id: int,
@@ -390,6 +404,7 @@ def add_edit_grant(
     return summary_of(db, viewer)
 
 
+# Takes away a user's sight of one owner's tasks.
 @router.delete("/business/users/{user_id}/view-grants/{owner_id}", response_model=UserSummary)
 def remove_view_grant(
     user_id: int,
@@ -403,6 +418,7 @@ def remove_view_grant(
     return summary_of(db, viewer)
 
 
+# Takes away changing one owner's tasks; seeing them stays.
 @router.delete("/business/users/{user_id}/edit-grants/{owner_id}", response_model=UserSummary)
 def remove_edit_grant(
     user_id: int,
@@ -416,6 +432,7 @@ def remove_edit_grant(
     return summary_of(db, viewer)
 
 
+# The leader hands leadership to an admin and becomes an admin.
 @router.post("/business/leadership", response_model=list[UserSummary])
 def change_leadership(
     transfer: LeadershipTransfer,
