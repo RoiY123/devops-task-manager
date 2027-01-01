@@ -23,15 +23,15 @@ cffi==2.1.0
     # via argon2-cffi-bindings
 click==8.4.2
     # via uvicorn
-fastapi==0.165.0
+fastapi==0.170.2
     # via -r requirements.in
 h11==0.16.0
     # via
     #   httpcore2
     #   uvicorn
-httpcore2==2.16.2
+httpcore2==2.18.4
     # via httpx2
-httpx2==2.16.2
+httpx2==2.18.4
     # via -r requirements.in
 idna==3.18
     # via
@@ -49,11 +49,11 @@ packaging==26.2
     # via pytest
 pluggy==1.6.0
     # via pytest
-prometheus-client==0.26.0
+prometheus-client==0.27.0
     # via -r requirements.in
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.11
     # via -r requirements.in
-psycopg-binary==3.3.9
+psycopg-binary==3.3.11
     # via psycopg
 pwdlib==0.4.2
     # via -r requirements.in
@@ -71,9 +71,9 @@ pyjwt==2.15.1
     # via -r requirements.in
 pytest==9.2.0
     # via -r requirements.in
-python-dotenv==1.2.4
+python-dotenv==1.2.5
     # via -r requirements.in
-sqlalchemy==2.1.9
+sqlalchemy==2.1.10
     # via
     #   -r requirements.in
     #   alembic
@@ -100,5 +100,5 @@ typing-inspection==0.4.5
     # via
     #   fastapi
     #   pydantic
-uvicorn==0.55.0
+uvicorn==0.58.0
     # via -r requirements.in
