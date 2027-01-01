@@ -1,6 +1,6 @@
 services:
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
 
     ports:
@@ -14,7 +14,7 @@ services:
       - prometheus-data:/prometheus
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.1
     restart: unless-stopped
 
     ports:
